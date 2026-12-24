@@ -23,6 +23,12 @@ builder.Services.AddScoped<IDataSourceRepository, DataSourceRepository>();
 builder.Services.AddScoped<DataSourceService>();
 builder.Services.AddScoped<ISchemaReader, SqlServerSchemaReader>();
 builder.Services.AddScoped<SchemaDiscoveryService>();
+builder.Services.AddHttpClient<MetadataSchemaClient>((services, client) =>
+{
+    var address = services.GetRequiredService<IConfiguration>()["MetadataService:BaseUrl"]
+        ?? throw new InvalidOperationException("MetadataService:BaseUrl must be configured for schema refresh.");
+    client.BaseAddress = new Uri(address, UriKind.Absolute);
+});
 
 var app = builder.Build();
 

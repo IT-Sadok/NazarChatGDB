@@ -12,14 +12,16 @@ Break work into small vertical tasks as each feature is taken up. Requirement ID
 
 ### 1. Data source management
 
+- SQL Server is the only selected engine for the current phase. Workspace authorization is deferred; project-scoped lookup alone is not authorization. Data Protection key persistence and application identity need a deployment and key-migration strategy: changing the content root can make previously stored connection strings unreadable.
 - Manage database connections within a workspace: add, edit, delete, and test connections. Requirements: DB-DS-01, DB-DS-03.
 - Select and implement support for database engines. The initial engine list is still to be decided. Requirements: DB-DS-02.
 - Enforce workspace boundaries for connection operations and return useful connection errors. Requirements: DB-ACCESS-01, DB-ERROR-01.
 
 ### 2. Schema discovery and metadata handoff
 
-- Initial SQL Server discovery exposes tables and columns through `GET /api/projects/{projectId}/data-sources/{dataSourceId}/schema`. Column lengths are SQL Server byte lengths (`-1` denotes a max-length type); type schema and underlying system type are included where available. Keys and relationships are not yet included.
-- The endpoint currently scopes lookup by project ID but does not authenticate or authorize the caller. Do not expose it to untrusted users until workspace authorization is implemented. SQL errors are not yet standardized, and the reader still needs integration tests against an isolated database.
+- SQL Server discovery exposes tables, columns, primary and unique constraints, and foreign-key relationships through `GET /api/projects/{projectId}/data-sources/{dataSourceId}/schema`. Column lengths are SQL Server byte lengths (`-1` denotes a max-length type); type schema and underlying system type are included where available.
+- `POST /api/projects/{projectId}/data-sources/{dataSourceId}/schema/refresh` reads the current schema and sends it to the configured Metadata Service. Set `MetadataService:BaseUrl` to the Metadata Service origin. The agreed contract is `PUT /api/workspaces/{workspaceId}/data-sources/{dataSourceId}/schema` with the complete schema JSON; repeated PUT replaces the prior schema. The current project ID is used as the workspace ID. A non-success response propagates as a failure. The receiving service is not implemented here.
+- Endpoints currently scope lookup by project ID but do not authenticate or authorize the caller. Do not expose them to untrusted users until workspace authorization is implemented. SQL errors are not yet standardized, and the reader still needs automated integration tests against an isolated database.
 - Read tables, columns, types, keys, and relationships from a connected database. Requirement: DB-SCHEMA-01.
 - Convert provider-specific schema to a standardized representation. Requirement: DB-SCHEMA-02.
 - Send schema metadata to Metadata Service and support refresh/update. The contract and transport are to be decided when this integration is scoped. Requirement: DB-SCHEMA-03.

@@ -36,6 +36,11 @@ public sealed class SqlServerSchemaReader : ISchemaReader
                 reader.IsDBNull(5) ? null : reader.GetString(5), reader.GetBoolean(6), reader.GetInt32(7),
                 reader.GetInt16(8), reader.GetByte(9), reader.GetByte(10)));
         }
-        return new DatabaseSchema(tables.Select(item => new SchemaTable(item.Key.Schema, item.Key.Name, item.Value)).ToList());
+        await reader.DisposeAsync();
+        var constraints = await SqlServerSchemaConstraints.ReadAsync(connection, cancellationToken);
+        return new DatabaseSchema(
+            tables.Select(item => new SchemaTable(item.Key.Schema, item.Key.Name, item.Value,
+                constraints.Keys.GetValueOrDefault(item.Key) ?? [])).ToList(),
+            constraints.Relationships);
     }
 }
