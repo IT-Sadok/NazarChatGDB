@@ -7,6 +7,13 @@ namespace ChatGDB.Endpoints;
 
 public static class DataSourceHandlers
 {
+    public static async Task<IResult> GetSchema(Guid projectId, Guid dataSourceId,
+        SchemaDiscoveryService service, CancellationToken cancellationToken)
+    {
+        var schema = await service.ReadAsync(projectId, dataSourceId, cancellationToken);
+        return schema is null ? Results.NotFound() : Results.Ok(schema);
+    }
+
     public static async Task<IResult> List(
         Guid projectId,
         DataSourceService service,

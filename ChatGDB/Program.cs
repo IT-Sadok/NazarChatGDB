@@ -21,12 +21,15 @@ builder.Services.AddScoped<IApplicationDatabaseRepository, ApplicationDatabaseRe
 builder.Services.AddScoped<IProjectRepository, ProjectRepository>();
 builder.Services.AddScoped<IDataSourceRepository, DataSourceRepository>();
 builder.Services.AddScoped<DataSourceService>();
+builder.Services.AddScoped<ISchemaReader, SqlServerSchemaReader>();
+builder.Services.AddScoped<SchemaDiscoveryService>();
 
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "ChatGDB API v1"));
 }
 
 app.UseHttpsRedirection();
