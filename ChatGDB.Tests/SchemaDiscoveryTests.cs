@@ -50,7 +50,7 @@ public sealed class SchemaDiscoveryTests
 
     private sealed class TestSchemaReader : ISchemaReader
     {
-        public DatabaseSchema Schema { get; } = new([new SchemaTable("dbo", "Items", [new SchemaColumn("Id", "int", "sys", null, false, 1, 4, 10, 0)])]);
+        public DatabaseSchema Schema { get; } = new([new SchemaTable("dbo", "Items", [new SchemaColumn("Id", "int", "sys", null, false, 1, 4, 10, 0)], [])], []);
         public string? Connection { get; private set; }
         public CancellationToken Token { get; private set; }
         public Task<DatabaseSchema> ReadAsync(string connectionString, CancellationToken cancellationToken)
