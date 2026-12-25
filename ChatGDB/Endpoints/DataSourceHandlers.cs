@@ -1,7 +1,5 @@
 using ChatGDB.Contracts;
-using ChatGDB.Models;
 using ChatGDB.Services;
-using Microsoft.Data.SqlClient;
 
 namespace ChatGDB.Endpoints;
 
@@ -11,7 +9,7 @@ public static class DataSourceHandlers
         SchemaDiscoveryService service, MetadataSchemaClient metadataClient, CancellationToken cancellationToken)
     {
         var schema = await service.ReadAsync(projectId, dataSourceId, cancellationToken);
-        if (schema is null) return Results.NotFound();
+        if (schema is null) return DataSourceErrors.NotFound();
         await metadataClient.ReplaceAsync(projectId, dataSourceId, schema, cancellationToken);
         return Results.NoContent();
     }
@@ -20,7 +18,7 @@ public static class DataSourceHandlers
         SchemaDiscoveryService service, CancellationToken cancellationToken)
     {
         var schema = await service.ReadAsync(projectId, dataSourceId, cancellationToken);
-        return schema is null ? Results.NotFound() : Results.Ok(schema);
+        return schema is null ? DataSourceErrors.NotFound() : Results.Ok(schema);
     }
 
     public static async Task<IResult> List(
@@ -29,7 +27,7 @@ public static class DataSourceHandlers
         CancellationToken cancellationToken)
     {
         var dataSources = await service.ListAsync(projectId, cancellationToken);
-        return dataSources is null ? Results.NotFound() : Results.Ok(dataSources);
+        return dataSources is null ? DataSourceErrors.NotFound() : Results.Ok(dataSources);
     }
 
     public static async Task<IResult> Get(
@@ -39,7 +37,7 @@ public static class DataSourceHandlers
         CancellationToken cancellationToken)
     {
         var dataSource = await service.GetAsync(projectId, dataSourceId, cancellationToken);
-        return dataSource is null ? Results.NotFound() : Results.Ok(dataSource);
+        return dataSource is null ? DataSourceErrors.NotFound() : Results.Ok(dataSource);
     }
 
     public static async Task<IResult> Create(
@@ -48,19 +46,17 @@ public static class DataSourceHandlers
         DataSourceService service,
         CancellationToken cancellationToken)
     {
-        var validationProblem = Validate(request);
-        if (validationProblem is not null)
+        var result = await service.CreateAsync(projectId, request, cancellationToken);
+        return result.Status switch
         {
-            return Results.BadRequest(new { error = validationProblem });
-        }
-
-        var dataSource = await service.CreateAsync(projectId, request, cancellationToken);
-        return dataSource is null
-            ? Results.NotFound()
-            : Results.CreatedAtRoute(
+            SaveDataSourceStatus.Invalid => DataSourceErrors.Invalid(result.Error!),
+            SaveDataSourceStatus.NotFound => DataSourceErrors.NotFound(),
+            SaveDataSourceStatus.Success => Results.CreatedAtRoute(
                 "GetDataSource",
-                new { projectId, dataSourceId = dataSource.Id },
-                dataSource);
+                new { projectId, dataSourceId = result.DataSource!.Id },
+                result.DataSource),
+            _ => throw new InvalidOperationException("Unknown data source save status.")
+        };
     }
 
     public static async Task<IResult> Update(
@@ -70,14 +66,14 @@ public static class DataSourceHandlers
         DataSourceService service,
         CancellationToken cancellationToken)
     {
-        var validationProblem = Validate(request);
-        if (validationProblem is not null)
+        var result = await service.UpdateAsync(projectId, dataSourceId, request, cancellationToken);
+        return result.Status switch
         {
-            return Results.BadRequest(new { error = validationProblem });
-        }
-
-        var dataSource = await service.UpdateAsync(projectId, dataSourceId, request, cancellationToken);
-        return dataSource is null ? Results.NotFound() : Results.Ok(dataSource);
+            SaveDataSourceStatus.Invalid => DataSourceErrors.Invalid(result.Error!),
+            SaveDataSourceStatus.NotFound => DataSourceErrors.NotFound(),
+            SaveDataSourceStatus.Success => Results.Ok(result.DataSource),
+            _ => throw new InvalidOperationException("Unknown data source save status.")
+        };
     }
 
     public static async Task<IResult> Delete(
@@ -87,7 +83,7 @@ public static class DataSourceHandlers
         CancellationToken cancellationToken)
     {
         var deleted = await service.DeleteAsync(projectId, dataSourceId, cancellationToken);
-        return deleted ? Results.NoContent() : Results.NotFound();
+        return deleted ? Results.NoContent() : DataSourceErrors.NotFound();
     }
 
     public static async Task<IResult> TestConnection(
@@ -97,35 +93,8 @@ public static class DataSourceHandlers
         CancellationToken cancellationToken)
     {
         var result = await service.TestConnectionAsync(projectId, dataSourceId, cancellationToken);
-        return result is null ? Results.NotFound() : Results.Ok(result);
+        if (result is null) return DataSourceErrors.NotFound();
+        return result.Connected ? Results.Ok(result) : DataSourceErrors.ConnectionFailure(result);
     }
 
-    private static string? Validate(SaveDataSourceRequest request)
-    {
-        if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 120)
-        {
-            return "Name is required and must be at most 120 characters.";
-        }
-
-        if (string.IsNullOrWhiteSpace(request.ConnectionString))
-        {
-            return "ConnectionString is required.";
-        }
-
-        if (!Enum.IsDefined(request.Provider) || request.Provider != DatabaseProvider.SqlServer)
-        {
-            return "Only SqlServer is currently supported.";
-        }
-
-        try
-        {
-            _ = new SqlConnectionStringBuilder(request.ConnectionString);
-        }
-        catch (ArgumentException)
-        {
-            return "ConnectionString must be a valid SQL Server connection string.";
-        }
-
-        return null;
-    }
 }
