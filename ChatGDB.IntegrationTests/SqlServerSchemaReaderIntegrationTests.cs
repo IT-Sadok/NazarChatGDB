@@ -12,6 +12,20 @@ namespace ChatGDB.IntegrationTests;
 public sealed class SqlServerSchemaReaderIntegrationTests
 {
     [Fact]
+    public async Task ExecutesReadAndReturnsColumnsInOrderFromSqlServer()
+    {
+        var result = await SqlServerQueryExecutor.ExecuteAsync(ConnectionString(),
+            "SELECT DB_NAME() AS Value, CAST(NULL AS int) AS Value, 42 AS Answer", default);
+
+        var resultSet = Assert.Single(result.ResultSets);
+        Assert.Equal(new[] { "Value", "Value", "Answer" }, resultSet.Columns.Select(column => column.Name));
+        Assert.Equal(new[] { "nvarchar", "int", "int" }, resultSet.Columns.Select(column => column.DataType));
+        Assert.Equal(new object?[] { "ChatGDB_SchemaIntegration", null, 42 }, Assert.Single(resultSet.Rows));
+        Assert.Null(result.RowsAffected);
+        Assert.False(result.IsTruncated);
+    }
+
+    [Fact]
     public async Task ReadsColumnsCompositeKeysAndForeignKeysFromSqlServer()
     {
         var schema = await new SqlServerSchemaReader().ReadAsync(ConnectionString(), default);

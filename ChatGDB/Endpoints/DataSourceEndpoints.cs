@@ -15,6 +15,7 @@ public static class DataSourceEndpoints
         group.MapPost("{dataSourceId:guid}/test-connection", DataSourceHandlers.TestConnection);
         group.MapGet("{dataSourceId:guid}/schema", DataSourceHandlers.GetSchema);
         group.MapPost("{dataSourceId:guid}/schema/refresh", DataSourceHandlers.RefreshSchema);
+        group.MapPost("{dataSourceId:guid}/sql/validate", SqlValidationHandlers.Validate);
 
         return endpoints;
     }

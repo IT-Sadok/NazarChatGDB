@@ -28,12 +28,18 @@ Break work into small vertical tasks as each feature is taken up. Requirement ID
 
 ### 3. SQL validation and permissions
 
+- `POST /api/projects/{projectId}/data-sources/{dataSourceId}/sql/validate` parses one SQL Server 2022 T-SQL statement without executing it. It reports syntax diagnostics, operation and an advisory decision for the supplied chat mode. The project-scoped lookup does not authorize the caller; the supplied mode and the result are not trusted execution permissions.
+- `GENERATE_ONLY` does not permit execution; `READ_ONLY` permits classified reads; `READ_WRITE` permits classified reads, inserts and updates, and requires confirmation for deletes, DROP, ALTER and EXEC. Unknown or unsupported constructs, multi-statement scripts and `GO` are denied. Confirmation is only a decision in this phase: no user confirmation or execution occurs here.
+- The parser does not verify table existence, target-server version, caller privileges, procedures, triggers, dynamic SQL, semantic validity or runtime side effects. An EXEC result includes an explicit warning. These advisory results must not be used as an authorization or execution boundary; authoritative modes and confirmation must be checked independently when execution is implemented.
 - Validate SQL syntax and compatibility with the selected database dialect. Requirement: DB-SQL-01.
 - Classify SQL operations and enforce the applicable chat permissions. Requirements: DB-SQL-02, DB-ACCESS-02.
 - Block forbidden or dangerous operations and require user confirmation where applicable. Requirements: DB-SQL-03, DB-ACCESS-03.
 
 ### 4. SQL execution and results
 
+- The internal SQL Server executor supports a single classified `SELECT`, `INSERT` or `UPDATE`. It checks the supported operation before opening the supplied connection. It takes no chat mode or advisory validation result. It has no HTTP route. Before exposing execution, Database Service must verify workspace access, the authoritative chat mode and any required confirmation for the specific SQL and data source.
+- Execution returns ordered columns with provider type names, positional rows with `null` for SQL `NULL`, and the driver's affected-row count when available. It retains up to 16 result sets and 1,000 rows total and reports any truncation. These limits count results and rows; individual values can still be large. The driver receives a 30-second command timeout and the caller's cancellation token. The executor does not retry commands. A failed or cancelled write can have an unknown outcome and must not be replayed automatically.
+- The result model is internal. Provider errors propagate to the caller. The existing HTTP database error handler can normalize SQL Server exceptions when an authorized endpoint is added. The Agent Service request and response contract remains to be agreed.
 - Execute permitted SQL against the selected database, including allowed reads and data changes. Requirements: DB-SQL-04, DB-SQL-05.
 - Return results in a standardized format. Requirement: DB-SQL-06.
 - Return standardized connection, validation, and execution errors to Agent Service. Requirement: DB-ERROR-01.

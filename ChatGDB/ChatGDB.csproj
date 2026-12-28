@@ -9,6 +9,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="ChatGDB.Tests" />
+        <InternalsVisibleTo Include="ChatGDB.IntegrationTests" />
     </ItemGroup>
 
     <ItemGroup>
@@ -19,6 +20,7 @@
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
         <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
+        <PackageReference Include="Microsoft.SqlServer.TransactSql.ScriptDom" Version="161.8901.0" />
         <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
     </ItemGroup>
 
