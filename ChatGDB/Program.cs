@@ -29,6 +29,9 @@ builder.Services.AddScoped<ISchemaReader, SqlServerSchemaReader>();
 builder.Services.AddScoped<SchemaDiscoveryService>();
 builder.Services.AddScoped<SqlValidationService>();
 builder.Services.AddScoped<ISqlObjectChecker, SqlServerObjectChecker>();
+builder.Services.AddScoped<ISqlExecutionAccess, DenySqlExecutionAccess>();
+builder.Services.AddScoped<ISqlExecutionRunner, SqlExecutionRunner>();
+builder.Services.AddScoped<SqlExecutionService>();
 builder.Services.AddHttpClient<MetadataSchemaClient>((services, client) =>
 {
     var address = services.GetRequiredService<IConfiguration>()["MetadataService:BaseUrl"]

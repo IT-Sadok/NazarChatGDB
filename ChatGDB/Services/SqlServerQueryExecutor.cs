@@ -15,9 +15,8 @@ internal static class SqlServerQueryExecutor
     {
         cancellationToken.ThrowIfCancellationRequested();
         var syntax = SqlServerSyntaxAnalyzer.Analyze(sql);
-        if (syntax.Script is null || SqlServerOperationClassifier.Classify(syntax.Script)
-            is not (SqlOperation.Read or SqlOperation.Insert or SqlOperation.Update))
-            throw new ArgumentException("Execution supports one classified SELECT, INSERT, or UPDATE statement.", nameof(sql));
+        if (syntax.Script is null || SqlServerOperationClassifier.Classify(syntax.Script) == SqlOperation.Unsupported)
+            throw new ArgumentException("Execution requires one supported SQL statement.", nameof(sql));
 
         await using var connection = new SqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);

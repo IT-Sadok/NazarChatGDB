@@ -7,17 +7,28 @@ namespace ChatGDB.Tests;
 public sealed class SqlServerQueryExecutorTests
 {
     [Theory]
-    [InlineData("SELEC 1")]
+    [InlineData("SELEC * FROM dbo.Products;")]
     [InlineData("SELECT 1; SELECT 2")]
     [InlineData("SELECT 1 INTO dbo.Copy")]
-    [InlineData("EXEC dbo.Recalculate")]
-    [InlineData("DELETE FROM dbo.Products")]
     public async Task RejectsSqlOutsideExecutionScopeBeforeOpeningConnection(string sql)
     {
         var error = await Assert.ThrowsAsync<ArgumentException>(() => SqlServerQueryExecutor.ExecuteAsync(
             "not a connection string", sql, default));
 
         Assert.Equal("sql", error.ParamName);
+    }
+
+    [Theory]
+    [InlineData("DELETE FROM dbo.Products")]
+    [InlineData("DROP TABLE dbo.Products")]
+    [InlineData("ALTER TABLE dbo.Products ADD Price int")]
+    [InlineData("EXEC dbo.Recalculate")]
+    public async Task ClassifiedStatementsReachConnectionSetup(string sql)
+    {
+        var error = await Assert.ThrowsAsync<ArgumentException>(() => SqlServerQueryExecutor.ExecuteAsync(
+            "not a connection string", sql, default));
+
+        Assert.NotEqual("sql", error.ParamName);
     }
 
     [Fact]
