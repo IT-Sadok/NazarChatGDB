@@ -7,3 +7,5 @@ obj/
 appsettings.*.local.json
 .env
 .env.*
+*.pfx
+*.p12

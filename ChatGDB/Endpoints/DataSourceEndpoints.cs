@@ -14,6 +14,7 @@ public static class DataSourceEndpoints
         group.MapDelete("{dataSourceId:guid}", DataSourceHandlers.Delete);
         group.MapPost("{dataSourceId:guid}/test-connection", DataSourceHandlers.TestConnection);
         group.MapGet("{dataSourceId:guid}/schema", DataSourceHandlers.GetSchema);
+        group.MapPost("{dataSourceId:guid}/schema/refresh", DataSourceHandlers.RefreshSchema);
 
         return endpoints;
     }
