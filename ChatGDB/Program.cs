@@ -28,6 +28,7 @@ builder.Services.AddScoped<DataSourceService>();
 builder.Services.AddScoped<ISchemaReader, SqlServerSchemaReader>();
 builder.Services.AddScoped<SchemaDiscoveryService>();
 builder.Services.AddScoped<SqlValidationService>();
+builder.Services.AddScoped<ISqlObjectChecker, SqlServerObjectChecker>();
 builder.Services.AddHttpClient<MetadataSchemaClient>((services, client) =>
 {
     var address = services.GetRequiredService<IConfiguration>()["MetadataService:BaseUrl"]

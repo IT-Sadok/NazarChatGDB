@@ -9,7 +9,8 @@ public sealed record SqlValidationResponse(
     string Reason,
     bool IsAdvisory,
     IReadOnlyList<string> Warnings,
-    IReadOnlyList<SqlValidationDiagnostic> Diagnostics);
+    IReadOnlyList<SqlValidationDiagnostic> Diagnostics,
+    string ObjectCheck = "NOT_CHECKED");
 
 public enum SqlValidationStatus
 {

@@ -37,7 +37,7 @@ public sealed class SqlServerSchemaReader : ISchemaReader
                 reader.GetInt16(8), reader.GetByte(9), reader.GetByte(10)));
         }
         await reader.DisposeAsync();
-        var constraints = await SqlServerSchemaConstraints.ReadAsync(connection, cancellationToken);
+        var constraints = await new SqlServerSchemaConstraints().ReadAsync(connection, cancellationToken);
         return new DatabaseSchema(
             tables.Select(item => new SchemaTable(item.Key.Schema, item.Key.Name, item.Value,
                 constraints.Keys.GetValueOrDefault(item.Key) ?? [])).ToList(),

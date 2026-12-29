@@ -4,12 +4,12 @@ using Microsoft.Data.SqlClient;
 
 namespace ChatGDB.Services;
 
-internal static class SqlServerSchemaConstraints
+internal sealed class SqlServerSchemaConstraints
 {
-    internal sealed record Result(Dictionary<(string Schema, string Table), List<SchemaKey>> Keys,
+    internal sealed record SchemaConstraints(Dictionary<(string Schema, string Table), List<SchemaKey>> Keys,
         IReadOnlyList<SchemaRelationship> Relationships);
 
-    public static async Task<Result> ReadAsync(SqlConnection connection, CancellationToken cancellationToken)
+    public async Task<SchemaConstraints> ReadAsync(SqlConnection connection, CancellationToken cancellationToken)
     {
         const string sql = """
             SELECT s.name, t.name, k.name, k.type, c.name
@@ -38,7 +38,7 @@ internal static class SqlServerSchemaConstraints
         return await ReadResultsAsync(reader, cancellationToken);
     }
 
-    internal static async Task<Result> ReadResultsAsync(DbDataReader reader, CancellationToken cancellationToken)
+    internal async Task<SchemaConstraints> ReadResultsAsync(DbDataReader reader, CancellationToken cancellationToken)
     {
         var keys = new Dictionary<(string Schema, string Table), List<SchemaKey>>();
         var keyColumns = new Dictionary<(string Schema, string Table, string Name, bool IsPrimary), List<string>>();
@@ -62,7 +62,7 @@ internal static class SqlServerSchemaConstraints
             if (!relations.TryGetValue(key, out var columns)) relations.Add(key, columns = []);
             columns.Add(new SchemaColumnPair(reader.GetString(5), reader.GetString(6)));
         }
-        return new Result(keys, relations.Select(item => new SchemaRelationship(item.Key.Name, item.Key.Schema,
+        return new SchemaConstraints(keys, relations.Select(item => new SchemaRelationship(item.Key.Name, item.Key.Schema,
             item.Key.Table, item.Key.ReferencedSchema, item.Key.ReferencedTable, item.Value)).ToList());
     }
 }

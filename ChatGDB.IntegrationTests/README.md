@@ -12,4 +12,6 @@ Run the integration project separately:
 dotnet test ChatGDB.IntegrationTests/ChatGDB.IntegrationTests.csproj
 ```
 
-It is not included in the main solution so the ordinary unit-test run does not require a live SQL Server. A missing integration connection is reported as a test failure, not silently skipped.
+Object-check integration tests also require `CHATGDB_OBJECT_TEST_CONNECTION` pointing to the isolated `ChatGDB_DemoShop` database with the `dbo.Customers` table and `Id` and `Name` columns. They query SQL Server metadata without executing the supplied SELECT or changing data. To run only those tests, use `--filter FullyQualifiedName~SqlServerObjectCheckerIntegrationTests`.
+
+The integration project requires a live SQL Server. A missing integration connection is reported as a test failure, not silently skipped.

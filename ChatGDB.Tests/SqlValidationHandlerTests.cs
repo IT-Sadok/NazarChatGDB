@@ -16,7 +16,7 @@ public sealed class SqlValidationHandlerTests
         var projectId = Guid.NewGuid();
         var source = new DataSource(projectId, "test", DatabaseProvider.SqlServer, "unused");
         sources.Items.Add(source);
-        var service = new SqlValidationService(sources);
+        var service = new SqlValidationService(sources, new UncheckedSqlObjects());
 
         var valid = await SqlValidationHandlers.Validate(projectId, source.Id, new("SELECT 1", "READ_ONLY"), service, default);
         var invalid = await SqlValidationHandlers.Validate(projectId, source.Id, new("", "READ_ONLY"), service, default);

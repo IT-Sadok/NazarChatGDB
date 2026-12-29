@@ -18,7 +18,7 @@ public sealed class SqlServerSchemaConstraintsTests
         foreignKeys.Rows.Add("FK_Child_Parent", "dbo", "Child", "dbo", "Parent", "ParentId", "Id");
         using var reader = new DataTableReader([keys, foreignKeys]);
 
-        var result = await SqlServerSchemaConstraints.ReadResultsAsync(reader, default);
+        var result = await new SqlServerSchemaConstraints().ReadResultsAsync(reader, default);
 
         var tableKeys = result.Keys[("dbo", "Parent")];
         Assert.Equal(new[] { "TenantId", "Id" }, Assert.Single(tableKeys, key => key.IsPrimary).Columns);

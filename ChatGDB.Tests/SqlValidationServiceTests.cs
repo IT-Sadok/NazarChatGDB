@@ -37,10 +37,10 @@ public sealed class SqlValidationServiceTests
     [InlineData("SELECT 1; DELETE FROM dbo.Products", "READ_WRITE", "UNSUPPORTED", "DENY")]
     [InlineData("SELECT * INTO dbo.Copy FROM dbo.Products", "READ_ONLY", "UNSUPPORTED", "DENY")]
     [InlineData("SELECT NEXT VALUE FOR dbo.OrderSequence", "READ_ONLY", "UNSUPPORTED", "DENY")]
-    public async Task EvaluatesOperationAndModeWithoutOpeningTargetConnection(
+    public async Task EvaluatesOperationAndModeWithAnUnavailableObjectCheck(
         string sql, string mode, string expectedOperation, string expectedDecision)
     {
-        var result = await new SqlValidationService(sources).ValidateAsync(
+        var result = await new SqlValidationService(sources, new UncheckedSqlObjects()).ValidateAsync(
             projectId, source.Id, new SqlValidationRequest(sql, mode), default);
 
         Assert.Equal(SqlValidationStatus.Success, result.Status);
@@ -55,7 +55,7 @@ public sealed class SqlValidationServiceTests
     [Fact]
     public async Task InvalidSqlReturnsDiagnosticAndIsNeverAllowed()
     {
-        var result = await new SqlValidationService(sources).ValidateAsync(
+        var result = await new SqlValidationService(sources, new UncheckedSqlObjects()).ValidateAsync(
             projectId, source.Id, new SqlValidationRequest("SELEC * FROM dbo.Products", "READ_WRITE"), default);
 
         Assert.Equal(SqlValidationStatus.Success, result.Status);
@@ -74,7 +74,7 @@ public sealed class SqlValidationServiceTests
     [InlineData("SELECT 1", "ADMIN")]
     public async Task MissingSqlOrUnknownModeIsInvalidRequest(string? sql, string? mode)
     {
-        var result = await new SqlValidationService(sources).ValidateAsync(
+        var result = await new SqlValidationService(sources, new UncheckedSqlObjects()).ValidateAsync(
             projectId, source.Id, new SqlValidationRequest(sql, mode), default);
         Assert.Equal(SqlValidationStatus.InvalidRequest, result.Status);
         Assert.Null(result.Response);
@@ -83,7 +83,7 @@ public sealed class SqlValidationServiceTests
     [Fact]
     public async Task SourceInAnotherProjectIsNotFound()
     {
-        var result = await new SqlValidationService(sources).ValidateAsync(
+        var result = await new SqlValidationService(sources, new UncheckedSqlObjects()).ValidateAsync(
             Guid.NewGuid(), source.Id, new SqlValidationRequest("SELECT 1", "READ_ONLY"), default);
         Assert.Equal(SqlValidationStatus.NotFound, result.Status);
     }
@@ -91,15 +91,15 @@ public sealed class SqlValidationServiceTests
     [Fact]
     public async Task ExcessivelyLongSqlIsRejectedBeforeParsing()
     {
-        var result = await new SqlValidationService(sources).ValidateAsync(
+        var result = await new SqlValidationService(sources, new UncheckedSqlObjects()).ValidateAsync(
             projectId, source.Id, new SqlValidationRequest(new string('x', 100_001), "READ_ONLY"), default);
         Assert.Equal(SqlValidationStatus.InvalidRequest, result.Status);
     }
 
     [Fact]
-    public async Task SyntaxValidationDoesNotAssertObjectsExist()
+    public async Task ReportsWhenObjectsWereNotChecked()
     {
-        var result = await new SqlValidationService(sources).ValidateAsync(
+        var result = await new SqlValidationService(sources, new UncheckedSqlObjects()).ValidateAsync(
             projectId, source.Id, new SqlValidationRequest("SELECT * FROM dbo.TableThatMayNotExist", "READ_ONLY"), default);
         Assert.True(result.Response!.SyntaxValid);
         Assert.Equal("ALLOW", result.Response.Decision);
@@ -127,7 +127,7 @@ public sealed class SqlValidationServiceTests
     [InlineData("ALTER TABLE dbo.Products ADD Price int", "READ_WRITE", "CONFIRMATION_REQUIRED", "dependent objects or fire DDL triggers")]
     public async Task ClassifiedSqlWarnsAboutUncheckedEffects(string sql, string mode, string expectedDecision, string expectedWarning)
     {
-        var result = await new SqlValidationService(sources).ValidateAsync(
+        var result = await new SqlValidationService(sources, new UncheckedSqlObjects()).ValidateAsync(
             projectId, source.Id, new SqlValidationRequest(sql, mode), default);
         var response = Assert.IsType<SqlValidationResponse>(result.Response);
 
@@ -141,7 +141,7 @@ public sealed class SqlValidationServiceTests
     [InlineData("SELECT 1; SELECT 2")]
     public async Task UnsupportedSqlExplainsThatParsingDoesNotAssessItsEffects(string sql)
     {
-        var result = await new SqlValidationService(sources).ValidateAsync(
+        var result = await new SqlValidationService(sources, new UncheckedSqlObjects()).ValidateAsync(
             projectId, source.Id, new SqlValidationRequest(sql, "READ_WRITE"), default);
         var response = Assert.IsType<SqlValidationResponse>(result.Response);
 
