@@ -27,8 +27,8 @@ All external API and remote-service calls must be read-only unless the user expl
 Before writing code, choose a planning level based on the scope:
 
 - **Changes to 1–2 files:** No written plan is needed. State your approach in one sentence and proceed.
-- **Changes to 3 or more files:** Write a brief plan listing every file and the intended change. Get approval before starting.
-- **Architectural or cross-cutting changes:** Write a full plan with sequential steps, risks, and a rollback approach. Get approval. Implement in stages, verifying after each stage.
+- **Changes to 3 or more files:** Write a brief plan listing every file and the intended change, then proceed.
+- **Architectural or cross-cutting changes:** Write a full plan with sequential steps, risks, and a rollback approach. Implement in stages, verifying after each stage.
 
 When in doubt, re-plan. A paragraph spent planning costs less than a refactor spent redoing work.
 

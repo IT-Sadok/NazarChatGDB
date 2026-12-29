@@ -18,6 +18,8 @@ Break work into small vertical tasks as each feature is taken up. Requirement ID
 
 ### 2. Schema discovery and metadata handoff
 
+- Initial SQL Server discovery exposes tables and columns through `GET /api/projects/{projectId}/data-sources/{dataSourceId}/schema`. Column lengths are SQL Server byte lengths (`-1` denotes a max-length type); type schema and underlying system type are included where available. Keys and relationships are not yet included.
+- The endpoint currently scopes lookup by project ID but does not authenticate or authorize the caller. Do not expose it to untrusted users until workspace authorization is implemented. SQL errors are not yet standardized, and the reader still needs integration tests against an isolated database.
 - Read tables, columns, types, keys, and relationships from a connected database. Requirement: DB-SCHEMA-01.
 - Convert provider-specific schema to a standardized representation. Requirement: DB-SCHEMA-02.
 - Send schema metadata to Metadata Service and support refresh/update. The contract and transport are to be decided when this integration is scoped. Requirement: DB-SCHEMA-03.

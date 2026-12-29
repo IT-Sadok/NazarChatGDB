@@ -13,6 +13,7 @@ public static class DataSourceEndpoints
         group.MapPut("{dataSourceId:guid}", DataSourceHandlers.Update);
         group.MapDelete("{dataSourceId:guid}", DataSourceHandlers.Delete);
         group.MapPost("{dataSourceId:guid}/test-connection", DataSourceHandlers.TestConnection);
+        group.MapGet("{dataSourceId:guid}/schema", DataSourceHandlers.GetSchema);
 
         return endpoints;
     }
