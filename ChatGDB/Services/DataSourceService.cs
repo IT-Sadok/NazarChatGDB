@@ -43,14 +43,20 @@ public sealed class DataSourceService
         return dataSource is null ? null : ToResponse(dataSource);
     }
 
-    public async Task<DataSourceResponse?> CreateAsync(
+    public async Task<SaveDataSourceResult> CreateAsync(
         Guid projectId,
         SaveDataSourceRequest request,
         CancellationToken cancellationToken)
     {
+        var validationProblem = Validate(request);
+        if (validationProblem is not null)
+        {
+            return new(SaveDataSourceStatus.Invalid, Error: validationProblem);
+        }
+
         if (!await _projectRepository.ExistsAsync(projectId, cancellationToken))
         {
-            return null;
+            return new(SaveDataSourceStatus.NotFound);
         }
 
         var dataSource = new DataSource(
@@ -61,20 +67,26 @@ public sealed class DataSourceService
 
         await _dataSourceRepository.AddAsync(dataSource, cancellationToken);
 
-        return ToResponse(dataSource);
+        return new(SaveDataSourceStatus.Success, ToResponse(dataSource));
     }
 
-    public async Task<DataSourceResponse?> UpdateAsync(
+    public async Task<SaveDataSourceResult> UpdateAsync(
         Guid projectId,
         Guid dataSourceId,
         SaveDataSourceRequest request,
         CancellationToken cancellationToken)
     {
+        var validationProblem = Validate(request);
+        if (validationProblem is not null)
+        {
+            return new(SaveDataSourceStatus.Invalid, Error: validationProblem);
+        }
+
         var dataSource = await _dataSourceRepository.FindByIdAsync(projectId, dataSourceId, cancellationToken);
 
         if (dataSource is null)
         {
-            return null;
+            return new(SaveDataSourceStatus.NotFound);
         }
 
         dataSource.Update(
@@ -83,7 +95,7 @@ public sealed class DataSourceService
             _protector.Protect(request.ConnectionString));
 
         await _dataSourceRepository.UpdateAsync(dataSource, cancellationToken);
-        return ToResponse(dataSource);
+        return new(SaveDataSourceStatus.Success, ToResponse(dataSource));
     }
 
     public async Task<bool> DeleteAsync(Guid projectId, Guid dataSourceId, CancellationToken cancellationToken)
@@ -113,12 +125,41 @@ public sealed class DataSourceService
         }
         catch (SqlException)
         {
-            return new ConnectionTestResponse(false, "Connection failed. Check the server and credentials.");
+            return new ConnectionTestResponse(false, "Connection failed. Check the server and credentials.", "DATABASE_CONNECTION_FAILED");
         }
         catch (ArgumentException)
         {
-            return new ConnectionTestResponse(false, "Connection failed. The connection string is invalid.");
+            return new ConnectionTestResponse(false, "Connection failed. The connection string is invalid.", "INVALID_CONNECTION_STRING");
         }
+    }
+
+    private static string? Validate(SaveDataSourceRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 120)
+        {
+            return "Name is required and must be at most 120 characters.";
+        }
+
+        if (string.IsNullOrWhiteSpace(request.ConnectionString))
+        {
+            return "ConnectionString is required.";
+        }
+
+        if (!Enum.IsDefined(request.Provider) || request.Provider != DatabaseProvider.SqlServer)
+        {
+            return "Only SqlServer is currently supported.";
+        }
+
+        try
+        {
+            _ = new SqlConnectionStringBuilder(request.ConnectionString);
+        }
+        catch (ArgumentException)
+        {
+            return "ConnectionString must be a valid SQL Server connection string.";
+        }
+
+        return null;
     }
 
     private static DataSourceResponse ToResponse(DataSource dataSource) => new(
